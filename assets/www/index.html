@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#d4af37">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="نجم الجملة">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>نجم الجملة للهواتف الذكية | نظام المحاسبة والمخزون والباركود</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    
+    <!-- [تعديل 1]: إضافة روابط المانيفست والأيقونة -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <style>
+        * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #090a0d; color: #f8fafc; overflow-x: hidden; }
+        .luxury-card {
+            background: linear-gradient(145deg, #13161d 0%, #0e1015 100%);
+            border: 1px solid rgba(212, 175, 55, 0.18);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.55);
+        }
+        .gold-gradient { background: linear-gradient(135deg, #f3d06b 0%, #d4af37 55%, #a67c1e 100%); }
+        .gold-text {
+            background: linear-gradient(135deg, #ffe38e 0%, #d4af37 60%, #b88920 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .barcode-label-canvas {
+            background: #ffffff; color: #000000;
+            border-radius: 8px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #print-zone, #print-zone * { visibility: visible; }
+            #print-zone {
+                position: fixed; inset: 0;
+                background: #ffffff !important; color: #000000 !important;
+                padding: 12px; z-index: 99999;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24">
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-2xl border transition-all">
+        <i id="toast-icon" class="fa-solid fa-circle-check"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- Install Banner -->
+    <div id="install-banner" class="bg-gradient-to-l from-amber-500/20 via-amber-400/15 to-transparent border-b border-amber-400/30 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-xl gold-gradient text-black flex items-center justify-center font-black shrink-0">
+                <i class="fa-solid fa-mobile-screen-button"></i>
+            </span>
+            <div>
+                <div class="font-extrabold text-amber-300">حزمة تطبيق نجم الجملة (تثبيت فوري)</div>
+                <div class="text-[11px] text-slate-300">ثبّته على الجوال بنقرة واحدة مع حفظ تلقائي</div>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="triggerInstallApp()" class="gold-gradient text-black font-black px-3 py-1.5 rounded-xl text-[11px] shadow">تثبيت التطبيق</button>
+            <button onclick="document.getElementById('install-banner').classList.add('hidden')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-[#090a0d]/95 backdrop-blur-md border-b border-amber-500/20 px-3 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl gold-gradient text-black flex items-center justify-center text-lg font-black shadow-lg">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-sm sm:text-base font-black gold-text">نجم الجملة للهواتف الذكية</h1>
+                        <span id="active-user-badge" class="bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full">المدير العام</span>
+                    </div>
+                    <p class="text-[10px] sm:text-[11px] text-slate-400 font-semibold" dir="ltr">779087956 • 772888443 • 733336324 • 733334479</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button onclick="openSection('barcode')" class="bg-slate-800/90 hover:bg-slate-700 border border-amber-400/30 text-amber-300 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-barcode"></i><span class="hidden sm:inline">الباركود</span>
+                </button>
+                <button onclick="exportBackup()" class="bg-slate-800/90 hover:bg-slate-700 border border-slate-600/50 text-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5" title="تصدير">
+                    <i class="fa-solid fa-download"></i><span class="hidden md:inline">نسخة</span>
+                </button>
+                <label class="bg-slate-800/90 hover:bg-slate-700 border border-slate-600/50 text-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer" title="استعادة">
+                    <i class="fa-solid fa-upload"></i><span class="hidden md:inline">استعادة</span>
+                    <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+                </label>
+                <button onclick="lockSystem()" class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 px-2.5 py-1.5 rounded-xl text-xs font-bold" title="قفل">
+                    <i class="fa-solid fa-lock"></i>
+                </button>
+            </div>
+        </div>
+
+        <nav class="max-w-7xl mx-auto mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="main-nav">
+            <button data-tab="dashboard" onclick="openSection('dashboard')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-chart-pie"></i> الرئيسية
+            </button>
+            <button data-tab="inventory" onclick="openSection('inventory')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-boxes-stacked"></i> المخزون
+            </button>
+            <button data-tab="parts-warranty" onclick="openSection('parts-warranty')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-microchip"></i> الشاشات والضمان
+            </button>
+            <button data-tab="scrap" onclick="openSection('scrap')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-memory"></i> الخرائط والطافية
+            </button>
+            <button data-tab="workshop" onclick="openSection('workshop')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-screwdriver-wrench"></i> الصيانة
+            </button>
+            <button data-tab="pos" onclick="openSection('pos')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-cash-register"></i> البيع
+            </button>
+            <button data-tab="exchange" onclick="openSection('exchange')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-building-columns"></i> الصراف
+            </button>
+            <button data-tab="customers" onclick="openSection('customers')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-users"></i> العملاء
+            </button>
+            <button data-tab="orders-shortages" onclick="openSection('orders-shortages')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-clipboard-list"></i> الطلبات
+            </button>
+            <button data-tab="barcode" onclick="openSection('barcode')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-barcode"></i> الباركود
+            </button>
+            <button data-tab="team-sync" onclick="openSection('team-sync')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-user-shield"></i> الفريق
+            </button>
+        </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-3 pt-4 space-y-4">
+
+        <!-- DASHBOARD -->
+        <section id="sec-dashboard" class="app-section space-y-4">
+            <div class="luxury-card rounded-3xl p-4 border border-amber-400/30">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl gold-gradient text-black flex items-center justify-center font-black">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-sm font-black text-amber-300">المستشار الذكي</h2>
+                            <p class="text-[11px] text-slate-400">تحليل فوري للمخزون، الصراف، الديون، الصيانة</p>
+                        </div>
+                    </div>
+                    <button onclick="renderDashboard()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/30 px-3 py-1.5 rounded-xl text-xs font-bold">
+                        <i class="fa-solid fa-rotate ml-1"></i> تحديث
+                    </button>
+                </div>
+                <div id="smart-insights" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-3"></div>
+            </div>
+
+            <div id="kpi-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="luxury-card rounded-3xl p-4 space-y-3">
+                    <h3 class="text-sm font-black text-white flex items-center gap-2"><i class="fa-solid fa-bolt text-amber-400"></i> إجراءات سريعة</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="openSection('pos')" class="gold-gradient text-black font-black p-3 rounded-2xl text-xs flex flex-col items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-cart-plus text-base"></i><span>فاتورة بيع</span>
+                        </button>
+                        <button onclick="openSection('workshop')" class="bg-slate-800 hover:bg-slate-700 border border-slate-600/40 text-white font-extrabold p-3 rounded-2xl text-xs flex flex-col items-center gap-1.5">
+                            <i class="fa-solid fa-wrench text-amber-400 text-base"></i><span>تذكرة صيانة</span>
+                        </button>
+                        <button onclick="openSection('inventory')" class="bg-slate-800 hover:bg-slate-700 border border-slate-600/40 text-white font-extrabold p-3 rounded-2xl text-xs flex flex-col items-center gap-1.5">
+                            <i class="fa-solid fa-mobile text-emerald-400 text-base"></i><span>إضافة صنف</span>
+                        </button>
+                        <button onclick="copyWholesaleList()" class="bg-slate-800 hover:bg-slate-700 border border-emerald-500/30 text-emerald-300 font-extrabold p-3 rounded-2xl text-xs flex flex-col items-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp text-base"></i><span>عروض الجملة</span>
+                        </button>
+                    </div>
+                    <div class="pt-2 border-t border-white/10 space-y-1.5 text-xs">
+                        <div class="font-extrabold text-amber-300">أرقام التواصل:</div>
+                        <div class="grid grid-cols-2 gap-1.5 text-slate-300 font-bold" dir="ltr">
+                            <span class="bg-black/40 px-2.5 py-1 rounded-xl text-center">779087956</span>
+                            <span class="bg-black/40 px-2.5 py-1 rounded-xl text-center">772888443</span>
+                            <span class="bg-black/40 px-2.5 py-1 rounded-xl text-center">733336324</span>
+                            <span class="bg-black/40 px-2.5 py-1 rounded-xl text-center">733334479</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="luxury-card rounded-3xl p-4 lg:col-span-2 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-black text-white flex items-center gap-2"><i class="fa-solid fa-receipt text-amber-400"></i> أحدث الفواتير</h3>
+                        <button onclick="openSection('pos')" class="text-xs font-bold text-amber-400 hover:underline">عرض الكل</button>
+                    </div>
+                    <div id="recent-sales-list" class="space-y-2 max-h-72 overflow-y-auto no-scrollbar"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- INVENTORY -->
+        <section id="sec-inventory" class="app-section hidden space-y-4">
+            <div class="luxury-card rounded-3xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-black text-white">إدارة المخزون وقائمة الجملة</h2>
+                        <p class="text-xs text-slate-400">تتبع IMEI والباركود، وتصدير قائمة الجملة للواتساب</p>
+                    </div>
+                    <button onclick="copyWholesaleList()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow">
+                        <i class="fa-brands fa-whatsapp text-sm"></i><span>نسخ قائمة الجملة</span>
+                    </button>
+                </div>
+
+                <form onsubmit="addInventoryItem(event)" class="bg-black/35 border border-white/10 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم الصنف / الموديل *</label>
+                        <input type="text" id="inv-name" required placeholder="iPhone 15 Pro 256GB" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">القسم</label>
+                        <select id="inv-cat" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                            <option value="هواتف ذكية">هواتف ذكية</option>
+                            <option value="إكسسوارات">إكسسوارات</option>
+                            <option value="شاشات وقطع غيار">شاشات وقطع غيار</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">IMEI / باركود</label>
+                        <input type="text" id="inv-imei" placeholder="تلقائي أو أدخل IMEI" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">الكمية *</label>
+                        <input type="number" id="inv-qty" min="1" value="1" required class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">سعر التكلفة *</label>
+                        <input type="number" id="inv-cost" min="0" step="0.01" required placeholder="0" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-rose-300">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">سعر الجملة *</label>
+                        <input type="number" id="inv-wholesale" min="0" step="0.01" required placeholder="0" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">سعر القطاعي *</label>
+                        <input type="number" id="inv-retail" min="0" step="0.01" required placeholder="0" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full gold-gradient text-black font-black py-2 rounded-xl text-xs shadow">
+                            <i class="fa-solid fa-plus ml-1"></i> إضافة للمخزون
+                        </button>
+                    </div>
+                </form>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        <button onclick="setInvFilter('ALL')" class="inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-black" data-f="ALL">الكل</button>
+                        <button onclick="setInvFilter('هواتف ذكية')" class="inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300" data-f="هواتف ذكية">هواتف ذكية</button>
+                        <button onclick="setInvFilter('إكسسوارات')" class="inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300" data-f="إكسسوارات">إكسسوارات</button>
+                        <button onclick="setInvFilter('شاشات وقطع غيار')" class="inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300" data-f="شاشات وقطع غيار">شاشات وقطع</button>
+                    </div>
+                    <input type="text" id="inv-search" oninput="renderInventory()" placeholder="بحث بالاسم أو IMEI..." class="bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white w-full sm:w-64">
+                </div>
+
+                <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- PARTS & WARRANTY -->
+        <section id="sec-parts-warranty" class="app-section hidden space-y-4">
+            <div class="luxury-card rounded-3xl p-4 space-y-4">
+                <div>
+                    <h2 class="text-base font-black text-white">الشاشات وقطع الغيار والضمان</h2>
+                    <p class="text-xs text-slate-400">متابعة التركيب، حساب الفوائد، وإصدار كروت الضمان</p>
+                </div>
+
+                <div class="bg-black/35 border border-amber-400/20 rounded-2xl p-3.5 space-y-3">
+                    <h3 class="text-xs font-black text-amber-300">حاسبة التركيب وإصدار ضمان</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">القطعة</label>
+                            <select id="pw-part-select" onchange="onPartChange()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">أجرة التركيب</label>
+                            <input type="number" id="pw-labor" value="2000" min="0" oninput="calcPartProfit()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">سعر البيع</label>
+                            <input type="number" id="pw-price" value="0" min="0" oninput="calcPartProfit()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">الضمان</label>
+                            <select id="pw-warranty-days" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300">
+                                <option value="0">بدون</option>
+                                <option value="3">3 أيام</option>
+                                <option value="7" selected>أسبوع</option>
+                                <option value="15">15 يوم</option>
+                                <option value="30">شهر</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم ورقم العميل</label>
+                            <input type="text" id="pw-customer" placeholder="اسم - 77..." class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
+                        <div id="pw-calc-summary" class="flex flex-wrap gap-3 text-xs font-extrabold"></div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="issueWarrantyCard('whatsapp')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5">
+                                <i class="fa-brands fa-whatsapp"></i> واتساب
+                            </button>
+                            <button onclick="issueWarrantyCard('print')" class="gold-gradient text-black font-black px-3 py-2 rounded-xl text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-shield-halved"></i> إصدار وطباعة
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-black text-white mb-2.5">سجل القطع وعداد التركيب</h3>
+                    <div id="parts-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+
+                <div class="pt-3 border-t border-white/10">
+                    <h3 class="text-xs font-black text-amber-300 mb-2.5">سجل الضمانات</h3>
+                    <div id="warranties-log" class="space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCRAP -->
+        <section id="sec-scrap" class="app-section hidden space-y-4">
+            <div class="luxury-card rounded-3xl p-4 space-y-4">
+                <div>
+                    <h2 class="text-base font-black text-white">الخرائط والجوالات الطافية</h2>
+                    <p class="text-xs text-slate-400">تسجيل البائع والقطع السليمة وتكلفة الشراء</p>
+                </div>
+
+                <form onsubmit="addScrapItem(event)" class="bg-black/35 border border-white/10 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">الجهاز / الخريطة *</label>
+                        <input type="text" id="scrap-device" required placeholder="Redmi Note 12 طافي" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">البائع ورقمه *</label>
+                        <input type="text" id="scrap-seller" required placeholder="علي - 773..." class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">القطع السليمة</label>
+                        <input type="text" id="scrap-parts" placeholder="شاشة، كاميرا، بطارية..." class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">مبلغ الشراء *</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="scrap-cost" required min="0" placeholder="0" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300">
+                            <button type="submit" class="gold-gradient text-black font-black px-3.5 rounded-xl text-xs shrink-0">حفظ</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="scrap-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- WORKSHOP -->
+        <section id="sec-workshop" class="app-section hidden space-y-4">
+            <div class="luxury-card rounded-3xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-black text-white">ورشة الصيانة والبرمجة</h2>
+                        <p class="text-xs text-slate-400">إدارة تذاكر الزبائن وتجهيز جوالات المحل</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button onclick="switchWorkshopTab('customers')" id="wtab-customers" class="px-3.5 py-2 rounded-xl text-xs font-black gold-gradient text-black">صيانة الزبائن</button>
+                        <button onclick="switchWorkshopTab('store')" id="wtab-store" class="px-3.5 py-2 rounded-xl text-xs font-black bg-slate-800 text-slate-300">جوالات المحل</button>
+                    </div>
+                </div>
+
+                <div id="workshop-customers-panel" class="space-y-4">
+                    <form onsubmit="addRepairTicket(event)" class="bg-black/35 border border-white/10 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">نوع الخدمة</label>
+                            <select id="rep-type" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300">
+                                <option value="صيانة هاردوير">صيانة هاردوير</option>
+                                <option value="برمجة وفك شفرات">برمجة وفك شفرات</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم العميل *</label>
+                            <input type="text" id="rep-customer" required placeholder="اسم العميل" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">رقم الجوال *</label>
+                            <input type="text" id="rep-phone" required placeholder="77..." class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">نوع الجوال *</label>
+                            <input type="text" id="rep-device" required placeholder="Samsung A54" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">الخلل / المطلوب *</label>
+                            <input type="text" id="rep-issue" required placeholder="تغيير شاشة / تخطي" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">سحب قطعة</label>
+                            <select id="rep-part-id" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">التكلفة / المدفوع</label>
+                            <div class="flex gap-1.5">
+                                <input type="number" id="rep-total" min="0" value="0" placeholder="الإجمالي" class="w-1/2 bg-[#090a0d] border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-amber-300">
+                                <input type="number" id="rep-paid" min="0" value="0" placeholder="المدفوع" class="w-1/2 bg-[#090a0d] border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-emerald-300">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">موعد التسليم</label>
+                            <div class="flex gap-1.5">
+                                <input type="datetime-local" id="rep-due" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-2 py-2 text-xs font-bold text-white">
+                                <button type="submit" class="gold-gradient text-black font-black px-3 rounded-xl text-xs shrink-0">إضافة</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div id="repair-tickets-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+
+                <div id="workshop-store-panel" class="hidden space-y-4">
+                    <form onsubmit="addStoreBulkRepair(event)" class="bg-black/35 border border-white/10 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">الدفعة / الجوالات *</label>
+                            <input type="text" id="sb-model" required placeholder="دفعة 10 Note 11" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">الكمية *</label>
+                            <input type="number" id="sb-qty" min="1" value="1" required class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">العمل *</label>
+                            <input type="text" id="sb-work" required placeholder="تفليش + مدخل شحن" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">التكلفة *</label>
+                            <input type="number" id="sb-cost" min="0" required placeholder="0" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300">
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" class="w-full gold-gradient text-black font-black py-2 rounded-xl text-xs">تسجيل التجهيز</button>
+                        </div>
+                    </form>
+                    <div id="store-bulk-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- POS -->
+        <section id="sec-pos" class="app-section hidden space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="luxury-card rounded-3xl p-4 lg:col-span-2 space-y-3">
+                    <h2 class="text-base font-black text-white">نقطة البيع والفواتير</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">الصنف</label>
+                            <select id="pos-item-select" onchange="syncPosPrice()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">التسعيرة</label>
+                            <select id="pos-price-mode" onchange="syncPosPrice()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300">
+                                <option value="retail">قطاعي</option>
+                                <option value="wholesale">جملة</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">الكمية</label>
+                            <input type="number" id="pos-qty" min="1" value="1" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">سعر الوحدة</label>
+                            <input type="number" id="pos-unit-price" min="0" step="0.01" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">طريقة الدفع</label>
+                            <select id="pos-pay-method" onchange="toggleWalletSelector()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                                <option value="نقد">نقد</option>
+                                <option value="محفظة إلكترونية">محفظة إلكترونية</option>
+                                <option value="آجل">آجل / دين</option>
+                            </select>
+                        </div>
+                        <div id="pos-wallet-box" class="hidden">
+                            <label class="block text-[11px] font-bold text-amber-300 mb-1">المحفظة</label>
+                            <select id="pos-wallet-select" class="w-full bg-[#090a0d] border border-amber-400/50 rounded-xl px-3 py-2 text-xs font-bold text-amber-300"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم ورقم العميل</label>
+                            <input type="text" id="pos-customer" placeholder="عميل نقدي أو الاسم - 77..." class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                    </div>
+
+                    <button onclick="processSale()" class="w-full gold-gradient text-black font-black py-2.5 rounded-xl text-xs shadow-lg">
+                        <i class="fa-solid fa-check-circle ml-1"></i> إتمام البيع
+                    </button>
+
+                    <div id="sales-history" class="space-y-2 pt-2"></div>
+                </div>
+
+                <div class="luxury-card rounded-3xl p-4 space-y-3">
+                    <h3 class="text-sm font-black text-amber-300 flex items-center gap-2"><i class="fa-solid fa-wallet"></i> المحافظ الإلكترونية</h3>
+                    <form onsubmit="addWallet(event)" class="space-y-2 bg-black/35 border border-white/10 rounded-2xl p-3">
+                        <input type="text" id="wallet-name" required placeholder="جيب، ون كاش، فلوسك..." class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <input type="number" id="wallet-balance" step="0.01" value="0" placeholder="الرصيد الافتتاحي" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300">
+                        <button type="submit" class="w-full bg-slate-800 hover:bg-slate-700 border border-amber-400/30 text-amber-300 font-extrabold py-2 rounded-xl text-xs">+ إضافة محفظة</button>
+                    </form>
+                    <div id="wallets-list" class="space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- EXCHANGE -->
+        <section id="sec-exchange" class="app-section hidden space-y-4">
+            <div class="luxury-card rounded-3xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-black text-white">حساب الصراف والموردين</h2>
+                        <p class="text-xs text-slate-400">إيداعات وسحب وسداد فواتير الموردين</p>
+                    </div>
+                    <div id="sarraf-balance-pill" class="px-4 py-2 rounded-2xl gold-gradient text-black font-black text-xs shadow"></div>
+                </div>
+
+                <form onsubmit="addExchangeTx(event)" class="bg-black/35 border border-white/10 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">نوع العملية</label>
+                        <select id="ex-type" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300">
+                            <option value="deposit">إيداع نقدي (+)</option>
+                            <option value="supplier_bill">فاتورة بضاعة آجلة (-)</option>
+                            <option value="supplier_pay">سداد مورد (-)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">الصراف / المورد *</label>
+                        <input type="text" id="ex-party" required placeholder="صراف النجم / مورد" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">المبلغ *</label>
+                        <input type="number" id="ex-amount" required min="0.01" step="0.01" placeholder="0" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">ملاحظة</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="ex-note" placeholder="رقم الفاتورة..." class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-white">
+                            <button type="submit" class="gold-gradient text-black font-black px-3 rounded-xl text-xs shrink-0">تسجيل</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="exchange-list" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <!-- CUSTOMERS -->
+        <section id="sec-customers" class="app-section hidden space-y-4">
+            <div class="luxury-card rounded-3xl p-4 space-y-4">
+                <div>
+                    <h2 class="text-base font-black text-white">العملاء والديون</h2>
+                    <p class="text-xs text-slate-400">تسجيل العملاء وإرسال تذكيرات واتساب / SMS</p>
+                </div>
+
+                <form onsubmit="addCustomerDebt(event)" class="bg-black/35 border border-white/10 rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم العميل *</label>
+                        <input type="text" id="cust-name" required placeholder="الاسم" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">رقم الجوال *</label>
+                        <input type="text" id="cust-phone" required placeholder="77..." class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">الدين *</label>
+                        <input type="number" id="cust-debt" required min="0" step="0.01" placeholder="0" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-rose-300">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">ملاحظة</label>
+                        <input type="text" id="cust-note" placeholder="فاتورة / سلفة" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full gold-gradient text-black font-black py-2 rounded-xl text-xs">إضافة عميل</button>
+                    </div>
+                </form>
+
+                <div id="customers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- ORDERS & SHORTAGES -->
+        <section id="sec-orders-shortages" class="app-section hidden space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="luxury-card rounded-3xl p-4 space-y-3">
+                    <h2 class="text-base font-black text-amber-300">طلبات الزبائن (جملة)</h2>
+                    <form onsubmit="addWholesaleOrder(event)" class="space-y-2 bg-black/35 border border-white/10 rounded-2xl p-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input type="text" id="wo-customer" required placeholder="اسم الزبون ورقمه" class="bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                            <input type="text" id="wo-items" required placeholder="المطلوب" class="bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        </div>
+                        <button type="submit" class="w-full gold-gradient text-black font-black py-2 rounded-xl text-xs">تسجيل طلب</button>
+                    </form>
+                    <div id="wholesale-orders-list" class="space-y-2"></div>
+                </div>
+
+                <div class="luxury-card rounded-3xl p-4 space-y-3">
+                    <h2 class="text-base font-black text-rose-300">مذكرة النواقص</h2>
+                    <form onsubmit="addShortageItem(event)" class="flex gap-2 bg-black/35 border border-white/10 rounded-2xl p-3">
+                        <input type="text" id="sh-name" required placeholder="اكتب الصنف الناقص..." class="flex-1 bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white font-black px-4 rounded-xl text-xs shrink-0">إضافة</button>
+                    </form>
+                    <div id="shortages-list" class="space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BARCODE -->
+        <section id="sec-barcode" class="app-section hidden space-y-4">
+            <div class="luxury-card rounded-3xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-black text-white">استوديو الباركود</h2>
+                        <p class="text-xs text-slate-400">تصميم وطباعة ملصقات حرارية</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="connectBluetoothPrinter()" class="bg-sky-600 hover:bg-sky-500 text-white font-extrabold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5">
+                            <i class="fa-brands fa-bluetooth-b"></i> بلوتوث
+                        </button>
+                        <button onclick="connectUsbPrinter()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5">
+                            <i class="fa-brands fa-usb"></i> USB
+                        </button>
+                        <button onclick="downloadBarcodePng()" class="bg-slate-800 hover:bg-slate-700 border border-amber-400/30 text-amber-300 font-extrabold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-image"></i> PNG
+                        </button>
+                        <button onclick="printBarcodeLabels()" class="gold-gradient text-black font-black px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-print"></i> طباعة
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 space-y-2.5 lg:col-span-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-300 mb-1">اختر من المخزون</label>
+                                <select id="bc-preset" onchange="applyBarcodePreset()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم الصنف</label>
+                                <input type="text" id="bc-title" value="iPhone 15 Pro" oninput="updateBarcodePreview()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-300 mb-1">الباركود / IMEI</label>
+                                <input type="text" id="bc-code" value="869012345678901" oninput="updateBarcodePreview()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-300 mb-1">السعر</label>
+                                <input type="text" id="bc-price" value="3850" oninput="updateBarcodePreview()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-300 mb-1">المقاس</label>
+                                <select id="bc-size" onchange="updateBarcodePreview()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                                    <option value="40x25">40 × 25 mm</option>
+                                    <option value="50x30" selected>50 × 30 mm</option>
+                                    <option value="58x40">58 × 40 mm</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-300 mb-1">عدد النسخ</label>
+                                <input type="number" id="bc-copies" min="1" max="20" value="1" oninput="updateBarcodePreview()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-300 mb-1">الترقيم</label>
+                                <select id="bc-mode" onchange="updateBarcodePreview()" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300">
+                                    <option value="unique">باركود لكل نسخة</option>
+                                    <option value="same">نفس الباركود</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-4 pt-1 text-xs font-bold text-slate-200">
+                            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="bc-show-store" checked onchange="updateBarcodePreview()"> اسم المحل</label>
+                            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="bc-show-price" checked onchange="updateBarcodePreview()"> السعر</label>
+                            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="bc-show-phones" onchange="updateBarcodePreview()"> أرقام التواصل</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-black/35 border border-amber-400/20 rounded-2xl p-3.5 flex flex-col items-center justify-center">
+                        <div class="text-xs font-bold text-amber-300 mb-2">معاينة الملصق</div>
+                        <div id="barcode-preview-container" class="flex flex-wrap items-center justify-center gap-2 max-h-64 overflow-y-auto w-full"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TEAM & SYNC -->
+        <section id="sec-team-sync" class="app-section hidden space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="luxury-card rounded-3xl p-4 space-y-3">
+                    <h2 class="text-base font-black text-white">المستخدمون والصلاحيات</h2>
+                    <p class="text-xs text-slate-400">كل موظف بحسابه وصلاحياته</p>
+
+                    <form onsubmit="addStaffUser(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-black/35 border border-white/10 rounded-2xl p-3">
+                        <input type="text" id="staff-name" required placeholder="اسم الموظف" class="bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <input type="text" id="staff-username" required placeholder="اسم المستخدم (إنجليزي)" class="bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                        <input type="text" id="staff-password" required placeholder="كلمة المرور" class="bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300">
+                        <select id="staff-role" class="bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                            <option value="tech">فني</option>
+                            <option value="sales">كاشير</option>
+                            <option value="admin">مدير</option>
+                        </select>
+                        <button type="submit" class="sm:col-span-2 gold-gradient text-black font-black py-2 rounded-xl text-xs">+ إضافة موظف</button>
+                    </form>
+
+                    <div id="users-list" class="space-y-2"></div>
+                </div>
+
+                <div class="luxury-card rounded-3xl p-4 space-y-3">
+                    <h2 class="text-base font-black text-amber-300">تثبيت التطبيق والمزامنة</h2>
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 space-y-2 text-xs text-slate-200 leading-relaxed">
+                        <div class="font-black text-white">1. تثبيت التطبيق:</div>
+                        <p class="text-slate-300">افتح الرابط في <strong>Chrome</strong> أو <strong>Safari</strong> ثم اختر <strong>"إضافة إلى الشاشة الرئيسية"</strong>.</p>
+                        <div class="font-black text-white pt-1">2. على الكمبيوتر:</div>
+                        <p class="text-slate-300">افتحه في Chrome أو Edge واضغط أيقونة التثبيت في شريط العنوان.</p>
+                        <div class="font-black text-white pt-1">3. مزامنة الأجهزة:</div>
+                        <p class="text-slate-300">استخدم تصدير/استعادة النسخة الاحتياطية.</p>
+                    </div>
+
+                    <div class="bg-black/35 border border-amber-400/20 rounded-2xl p-3.5 space-y-2">
+                        <label class="block text-xs font-black text-amber-300">رمز غرفة مزامنة المحل</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="sync-room-code" class="flex-1 bg-[#090a0d] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                            <button onclick="saveSyncRoom()" class="gold-gradient text-black font-black px-3.5 rounded-xl text-xs">حفظ</button>
+                        </div>
+                        <div id="sync-status-text" class="text-[11px] text-emerald-300 font-bold"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="fixed inset-0 bg-[#090a0d]/95 z-50 hidden items-center justify-center p-4">
+        <div class="luxury-card w-full max-w-md rounded-3xl p-6 space-y-4 text-white">
+            <div class="text-center space-y-1.5">
+                <div class="w-14 h-14 mx-auto rounded-2xl gold-gradient text-black flex items-center justify-center text-2xl font-black shadow-lg">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <h2 class="text-lg font-black gold-text">نجم الجملة للهواتف الذكية</h2>
+                <p class="text-xs text-slate-400">تسجيل الدخول</p>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">اسم المستخدم</label>
+                    <input type="text" id="login-username" required value="admin" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-[#090a0d] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white">
+                </div>
+                <button type="submit" class="w-full gold-gradient text-black font-black py-3 rounded-xl text-sm shadow-lg">دخول</button>
+            </form>
+            <div class="bg-black/40 border border-white/10 rounded-2xl p-3 text-[11px] text-slate-300 space-y-1">
+                <div class="font-extrabold text-amber-400">الحسابات الافتراضية:</div>
+                <div>• المدير: <code class="text-white">admin</code> / <code class="text-amber-300">Najm880055</code></div>
+                <div>• فني: <code class="text-white">tech</code> / <code class="text-slate-300">1111</code></div>
+                <div>• كاشير: <code class="text-white">sales</code> / <code class="text-slate-300">2222</code></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Modal -->
+    <div id="print-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white text-black w-full max-w-md rounded-3xl p-5 space-y-3">
+            <div id="print-zone" class="space-y-2 text-xs"></div>
+            <div class="flex gap-2 pt-2 border-t border-slate-200 no-print">
+                <button onclick="window.print()" class="flex-1 bg-slate-900 text-white font-black py-2 rounded-xl text-xs">
+                    <i class="fa-solid fa-print ml-1"></i> طباعة الآن
+                </button>
+                <button onclick="closePrintModal()" class="px-4 bg-slate-200 text-slate-800 font-bold py-2 rounded-xl text-xs">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+
+        // ==================== CONSTANTS & HELPERS ====================
+        const STORAGE_KEY = 'najm_wholesales_erp_v2';
+        const STORE_PHONES = ['779087956', '772888443', '733336324', '733334479'];
+
+        function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+        function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+        function genId(p) { return `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`; }
+        function today() { return new Date().toLocaleDateString('en-GB'); }
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+                ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // ==================== DEFAULT STATE ====================
+        const defaultState = {
+            nextInvoice: 1001,
+            currentUser: { username: 'admin', name: 'المدير العام', role: 'admin' },
+            users: [
+                { id: 'u1', username: 'admin', password: 'Najm880055', name: 'المدير العام', role: 'admin' },
+                { id: 'u2', username: 'tech', password: '1111', name: 'فني الصيانة', role: 'tech' },
+                { id: 'u3', username: 'sales', password: '2222', name: 'بائع / كاشير', role: 'sales' }
+            ],
+            syncRoom: 'NAJM-779087956',
+            inventory: [
+                { id: 'i1', name: 'iPhone 15 Pro 256GB', category: 'هواتف ذكية', imei: '354892104829101', qty: 6, cost: 3400, wholesale: 3650, retail: 3850, installedCount: 0, profitEarned: 0 },
+                { id: 'i2', name: 'Galaxy S24 Ultra 512GB', category: 'هواتف ذكية', imei: '359104827163042', qty: 4, cost: 3150, wholesale: 3380, retail: 3590, installedCount: 0, profitEarned: 0 },
+                { id: 'i3', name: 'شاشة Samsung A54 وكالة', category: 'شاشات وقطع غيار', imei: 'PRT-A54-01', qty: 12, cost: 180, wholesale: 230, retail: 280, installedCount: 3, profitEarned: 450 },
+                { id: 'i4', name: 'شاشة iPhone 13 OLED', category: 'شاشات وقطع غيار', imei: 'PRT-IP13-02', qty: 8, cost: 220, wholesale: 270, retail: 340, installedCount: 2, profitEarned: 360 },
+                { id: 'i5', name: 'شاحن سريع 67W أصلي', category: 'إكسسوارات', imei: 'ACC-67W-09', qty: 25, cost: 25, wholesale: 40, retail: 60, installedCount: 0, profitEarned: 0 }
+            ],
+            scrap: [{ id: 's1', device: 'Redmi Note 12 Pro طافي', seller: 'أحمد - 779087956', parts: 'شاشة، كاميرا، بطارية', cost: 140 }],
+            repairs: [{ id: 'r1', type: 'صيانة هاردوير', customer: 'سالم العامري', phone: '772888443', device: 'iPhone 13', issue: 'تغيير شاشة', partId: 'i4', total: 400, paid: 200, dueDate: '', status: 'قيد التنفيذ' }],
+            storeBulkRepairs: [{ id: 'sb1', model: 'دفعة 8 Note 11', qty: 8, work: 'برمجة + فحص شحن', cost: 240, status: 'جاهز' }],
+            sales: [],
+            wallets: [{ id: 'w1', name: 'محفظة جيب', balance: 4500 }, { id: 'w2', name: 'ون كاش', balance: 2200 }],
+            exchangeTx: [{ id: 'e1', type: 'deposit', party: 'صراف النجم', amount: 25000, note: 'إيداع سيولة', date: today() }],
+            customers: [{ id: 'c1', name: 'مراد الريمي', phone: '733336324', debt: 650, note: 'جوال آجل' }],
+            wholesaleOrders: [{ id: 'o1', customer: 'محل الأمل - 733334479', items: '10 شاشات A54 + 3 S24', status: 'جاري التوفير' }],
+            shortages: [{ id: 'sh1', name: 'بطاريات iPhone 12 Pro', done: false }],
+            warranties: []
+        };
+
+        // ==================== STATE MANAGEMENT ====================
+        let state = loadState();
+        let currentTab = 'dashboard';
+        let invFilter = 'ALL';
+        let deferredInstallPrompt = null;
+
+        // 🌉 Bridge for native apps (Capacitor)
+        Object.defineProperty(window, '__najmState', { get: () => state, configurable: true });
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return deepClone(defaultState);
+                const parsed = JSON.parse(raw);
+                return { ...deepClone(defaultState), ...parsed };
+            } catch (e) {
+                console.error('loadState error', e);
+                return deepClone(defaultState);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('saveState error', e);
+                showToast('فشل الحفظ - قد تكون مساحة التخزين ممتلئة', 'error');
+            }
+        }
+
+        // ==================== TOAST ====================
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const text = document.getElementById('toast-msg');
+            if (!toast) return;
+            text.textContent = msg;
+            toast.className = `fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-2xl border ${
+                type === 'error'
+                    ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+                    : 'bg-emerald-950/95 border-emerald-400/50 text-emerald-200'
+            }`;
+            icon.className = type === 'error' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-check';
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        // ==================== NAVIGATION ====================
+        function openSection(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.app-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`sec-${tab}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = `nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition ${
+                    active ? 'gold-gradient text-black shadow' : 'bg-slate-900/90 text-slate-300 hover:bg-slate-800 border border-white/10'
+                }`;
+            });
+
+            renderAll();
+        }
+
+        // ==================== AUTH ====================
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value.trim();
+            const acc = state.users.find(x => x.username === u && x.password === p);
+            if (!acc) {
+                showToast('بيانات الدخول غير صحيحة', 'error');
+                return;
+            }
+            state.currentUser = { username: acc.username, name: acc.name, role: acc.role };
+            saveState();
+            const modal = document.getElementById('login-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            renderAll();
+            showToast(`مرحباً ${acc.name}`);
+        }
+
+        function lockSystem() {
+            const modal = document.getElementById('login-modal');
+            document.getElementById('login-password').value = '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function updateUserBadge() {
+            const u = state.currentUser || { name: 'المدير العام', role: 'admin' };
+            const badge = document.getElementById('active-user-badge');
+            if (badge) badge.textContent = u.name;
+        }
+
+        function isAdmin() {
+            return state.currentUser && state.currentUser.role === 'admin';
+        }
+
+        // ==================== DASHBOARD ====================
+        function getSarrafBalance() {
+            return state.exchangeTx.reduce((sum, tx) => {
+                if (tx.type === 'deposit') return sum + Number(tx.amount);
+                return sum - Number(tx.amount);
+            }, 0);
+        }
+
+        function renderDashboard() {
+            const totalStockCost = state.inventory.reduce((s, i) => s + i.qty * i.cost, 0);
+            const totalWholesaleVal = state.inventory.reduce((s, i) => s + i.qty * i.wholesale, 0);
+            const totalDebts = state.customers.reduce((s, c) => s + Number(c.debt || 0), 0);
+            const sarrafBal = getSarrafBalance();
+            const walletsBal = state.wallets.reduce((s, w) => s + Number(w.balance || 0), 0);
+            const openRepairs = state.repairs.filter(r => r.status !== 'تم التسليم').length;
+            const lowStock = state.inventory.filter(i => i.qty <= 2).length;
+            const openShortages = state.shortages.filter(x => !x.done).length;
+
+            const kpiEl = document.getElementById('kpi-grid');
+            if (kpiEl) kpiEl.innerHTML = `
+                <div class="luxury-card rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400 font-bold">رأس مال المخزون</div>
+                    <div class="text-base font-black text-white mt-1">${isAdmin() ? fmt(totalStockCost) : '•••'}</div>
+                </div>
+                <div class="luxury-card rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400 font-bold">قيمة المخزون جملة</div>
+                    <div class="text-base font-black text-amber-300 mt-1">${fmt(totalWholesaleVal)}</div>
+                </div>
+                <div class="luxury-card rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400 font-bold">رصيد الصراف</div>
+                    <div class="text-base font-black ${sarrafBal >= 0 ? 'text-emerald-300' : 'text-rose-400'} mt-1">${isAdmin() ? fmt(sarrafBal) : '•••'}</div>
+                </div>
+                <div class="luxury-card rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400 font-bold">المحافظ الإلكترونية</div>
+                    <div class="text-base font-black text-sky-300 mt-1">${fmt(walletsBal)}</div>
+                </div>
+                <div class="luxury-card rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400 font-bold">الديون الآجلة</div>
+                    <div class="text-base font-black text-rose-300 mt-1">${fmt(totalDebts)}</div>
+                </div>
+                <div class="luxury-card rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400 font-bold">صيانة / نواقص</div>
+                    <div class="text-base font-black text-amber-300 mt-1">${openRepairs} / ${lowStock + openShortages}</div>
+                </div>
+            `;
+
+            const insights = [];
+            if (lowStock > 0) insights.push(`تنبيه: ${lowStock} أصناف على وشك النفاد.`);
+            if (openShortages > 0) insights.push(`${openShortages} أصناف في مذكرة النواقص بانتظار التوفير.`);
+            if (openRepairs > 0) insights.push(`${openRepairs} أجهزة صيانة قيد المتابعة.`);
+            if (totalDebts > 0) insights.push(`ديون العملاء: ${fmt(totalDebts)} — أرسل تذكير من قسم العملاء.`);
+            if (insights.length === 0) insights.push('جميع المؤشرات مستقرة ومنظمة.');
+
+            const insightsEl = document.getElementById('smart-insights');
+            if (insightsEl) insightsEl.innerHTML = insights.map(txt => `
+                <div class="bg-black/40 border border-amber-400/20 rounded-2xl p-3 text-xs font-bold text-slate-200 flex items-start gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-400 mt-0.5"></i>
+                    <span>${escapeHtml(txt)}</span>
+                </div>
+            `).join('');
+
+            const recent = state.sales.slice(0, 6);
+            const recentEl = document.getElementById('recent-sales-list');
+            if (recentEl) recentEl.innerHTML = recent.length ? recent.map(s => `
+                <div class="bg-black/35 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+                    <div>
+                        <div class="font-black text-white">${escapeHtml(s.itemName)} × ${s.qty}</div>
+                        <div class="text-[11px] text-slate-400">فاتورة #${s.inv} • ${escapeHtml(s.customer || 'عميل نقدي')} • ${escapeHtml(s.payMethod)}</div>
+                    </div>
+                    <div class="text-left">
+                        <div class="font-black text-emerald-300">${fmt(s.total)}</div>
+                        <div class="text-[10px] text-slate-400">${escapeHtml(s.date)}</div>
+                    </div>
+                </div>
+            `).join('') : `<div class="text-xs text-slate-400 text-center py-6">لا توجد مبيعات بعد</div>`;
+        }
+
+        // ==================== INVENTORY ====================
+        function addInventoryItem(e) {
+            e.preventDefault();
+            const name = document.getElementById('inv-name').value.trim();
+            const category = document.getElementById('inv-cat').value;
+            const imei = document.getElementById('inv-imei').value.trim() || ('NJM-' + Math.floor(100000 + Math.random() * 900000));
+            const qty = Number(document.getElementById('inv-qty').value);
+            const cost = Number(document.getElementById('inv-cost').value);
+            const wholesale = Number(document.getElementById('inv-wholesale').value);
+            const retail = Number(document.getElementById('inv-retail').value);
+
+            if (wholesale < cost) {
+                if (!confirm('سعر الجملة أقل من سعر التكلفة! هل تريد المتابعة؟')) return;
+            }
+
+            state.inventory.unshift({
+                id: genId('i'), name, category, imei, qty, cost, wholesale, retail,
+                installedCount: 0, profitEarned: 0
+            });
+            saveState();
+            e.target.reset();
+            document.getElementById('inv-qty').value = 1;
+            renderInventory();
+            renderPartsWarranty();
+            renderPos();
+            populateBarcodePresets();
+            showToast('تمت إضافة الصنف');
+        }
+
+        function setInvFilter(f) {
+            invFilter = f;
+            document.querySelectorAll('.inv-filter-btn').forEach(b => {
+                b.className = `inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold ${
+                    b.dataset.f === f ? 'bg-amber-500 text-black' : 'bg-slate-800 text-slate-300'
+                }`;
+            });
+            renderInventory();
+        }
+
+        function renderInventory() {
+            const q = (document.getElementById('inv-search')?.value || '').trim().toLowerCase();
+            const list = state.inventory.filter(item => {
+                const matchCat = invFilter === 'ALL' || item.category === invFilter;
+                const matchQ = !q || item.name.toLowerCase().includes(q) || (item.imei || '').toLowerCase().includes(q);
+                return matchCat && matchQ;
+            });
+
+            const el = document.getElementById('inventory-list');
+            if (!el) return;
+            if (!list.length) {
+                el.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-6">لا توجد أصناف</div>`;
+                return;
+            }
+            el.innerHTML = list.map(item => `
+                <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">${escapeHtml(item.category)}</span>
+                            <h4 class="text-sm font-black text-white mt-1">${escapeHtml(item.name)}</h4>
+                            <div class="text-[11px] text-slate-400 font-mono">${escapeHtml(item.imei)}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-xl text-xs font-black ${item.qty <= 2 ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/15 text-emerald-300'}">${item.qty}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 text-[11px] pt-1 border-t border-white/10">
+                        <div class="bg-black/40 rounded-xl p-1.5 text-center">
+                            <div class="text-slate-400">تكلفة</div>
+                            <div class="font-extrabold text-rose-300">${isAdmin() ? fmt(item.cost) : '•••'}</div>
+                        </div>
+                        <div class="bg-black/40 rounded-xl p-1.5 text-center">
+                            <div class="text-slate-400">جملة</div>
+                            <div class="font-extrabold text-amber-300">${fmt(item.wholesale)}</div>
+                        </div>
+                        <div class="bg-black/40 rounded-xl p-1.5 text-center">
+                            <div class="text-slate-400">قطاعي</div>
+                            <div class="font-extrabold text-emerald-300">${fmt(item.retail)}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <button onclick="sendItemToBarcode('${item.id}')" class="text-xs font-extrabold text-amber-300 hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-barcode"></i> باركود
+                        </button>
+                        <div class="flex gap-1.5">
+                            <button onclick="adjustStock('${item.id}', 1)" class="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold">+</button>
+                            <button onclick="adjustStock('${item.id}', -1)" class="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold">-</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function adjustStock(id, delta) {
+            const item = state.inventory.find(x => x.id === id);
+            if (!item) return;
+            if (item.qty + delta < 0) {
+                showToast('الكمية لا يمكن أن تكون أقل من صفر', 'error');
+                return;
+            }
+            item.qty += delta;
+            saveState();
+            renderInventory();
+            renderPartsWarranty();
+            renderPos();
+        }
+
+        function copyWholesaleList() {
+            const phones = state.inventory.filter(i => i.category === 'هواتف ذكية' && i.qty > 0);
+            let msg = `📱 *عروض الجملة - نجم الجملة للهواتف الذكية*\n`;
+            msg += `📞 ${STORE_PHONES.join(' / ')}\n\n`;
+            if (!phones.length) {
+                msg += `لا توجد هواتف متاحة حالياً.`;
+            } else {
+                phones.forEach((p, idx) => {
+                    msg += `${idx + 1}. *${p.name}* — جملة: *${fmt(p.wholesale)}* (متوفر: ${p.qty})\n`;
+                });
+            }
+            try {
+                if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {});
+                else {
+                    const ta = document.createElement('textarea');
+                    ta.value = msg;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+                showToast('تم نسخ قائمة الجملة');
+            } catch (e) {
+                showToast('فشل النسخ', 'error');
+            }
+        }
+
+        // ==================== PARTS & WARRANTY ====================
+        function onPartChange() {
+            const partId = document.getElementById('pw-part-select')?.value;
+            const part = state.inventory.find(i => i.id === partId);
+            const labor = Number(document.getElementById('pw-labor')?.value || 0);
+            const priceInput = document.getElementById('pw-price');
+            if (part && priceInput) {
+                priceInput.value = Number(part.retail || 0) + labor;
+            }
+            calcPartProfit();
+        }
+
+        function calcPartProfit() {
+            const partId = document.getElementById('pw-part-select')?.value;
+            const part = state.inventory.find(i => i.id === partId);
+            const labor = Number(document.getElementById('pw-labor')?.value || 0);
+            const price = Number(document.getElementById('pw-price')?.value || 0);
+            const cost = Number(part?.cost || 0);
+            const netProfit = price - cost;
+            const el = document.getElementById('pw-calc-summary');
+            if (el) el.innerHTML = `
+                <span class="bg-rose-500/15 text-rose-300 px-2.5 py-1 rounded-xl">تكلفة: ${isAdmin() ? fmt(cost) : '•••'}</span>
+                <span class="bg-sky-500/15 text-sky-300 px-2.5 py-1 rounded-xl">أجرة: ${fmt(labor)}</span>
+                <span class="bg-emerald-500/15 text-emerald-300 px-2.5 py-1 rounded-xl">فائدة: ${isAdmin() ? fmt(netProfit) : '•••'}</span>
+            `;
+        }
+
+        function renderPartsWarranty() {
+            const parts = state.inventory.filter(i => i.category === 'شاشات وقطع غيار');
+            const select = document.getElementById('pw-part-select');
+            if (select) {
+                const prevVal = select.value;
+                select.innerHTML = parts.map(p =>
+                    `<option value="${p.id}">${escapeHtml(p.name)} (متوفر: ${p.qty} | تكلفة: ${fmt(p.cost)})</option>`
+                ).join('');
+                if (prevVal && parts.find(p => p.id === prevVal)) select.value = prevVal;
+            }
+            calcPartProfit();
+
+            const partsEl = document.getElementById('parts-list');
+            if (partsEl) {
+                if (!parts.length) {
+                    partsEl.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-6">لا توجد قطع غيار</div>`;
+                } else {
+                    partsEl.innerHTML = parts.map(p => `
+                        <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div class="font-black text-sm text-white">${escapeHtml(p.name)}</div>
+                                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-xl bg-amber-500/15 text-amber-300">متبقي: ${p.qty}</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                                <div class="bg-black/40 p-2 rounded-xl text-center">
+                                    <div class="text-slate-400">مركّب</div>
+                                    <div class="font-black text-sky-300">${p.installedCount || 0}</div>
+                                </div>
+                                <div class="bg-black/40 p-2 rounded-xl text-center">
+                                    <div class="text-slate-400">التكلفة</div>
+                                    <div class="font-black text-rose-300">${isAdmin() ? fmt(p.cost) : '•••'}</div>
+                                </div>
+                                <div class="bg-black/40 p-2 rounded-xl text-center">
+                                    <div class="text-slate-400">فوائد</div>
+                                    <div class="font-black text-emerald-300">${isAdmin() ? fmt(p.profitEarned || 0) : '•••'}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            const warrantiesEl = document.getElementById('warranties-log');
+            if (warrantiesEl) {
+                warrantiesEl.innerHTML = state.warranties.length ? state.warranties.map(w => `
+                    <div class="bg-black/35 border border-emerald-500/20 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                            <span class="font-black text-emerald-300">ضمان #${escapeHtml(w.code)}</span> — <span class="font-bold text-white">${escapeHtml(w.partName)}</span>
+                            <div class="text-[11px] text-slate-400">العميل: ${escapeHtml(w.customer || 'عميل')} • المدة: ${w.days} أيام • ينتهي: ${escapeHtml(w.expiry)}</div>
+                        </div>
+                        <button onclick="reprintWarranty('${w.code}')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-xl text-xs">عرض</button>
+                    </div>
+                `).join('') : `<div class="text-xs text-slate-400">لم يتم إصدار ضمانات بعد</div>`;
+            }
+        }
+
+        function issueWarrantyCard(mode) {
+            const partId = document.getElementById('pw-part-select')?.value;
+            const part = state.inventory.find(i => i.id === partId);
+            if (!part) {
+                showToast('اختر قطعة من المخزون أولاً', 'error');
+                return;
+            }
+            if (part.qty <= 0) {
+                showToast('القطعة غير متوفرة في المخزون', 'error');
+                return;
+            }
+            const labor = Number(document.getElementById('pw-labor').value || 0);
+            const price = Number(document.getElementById('pw-price').value || 0);
+            if (price <= 0) {
+                showToast('أدخل سعر البيع أولاً', 'error');
+                return;
+            }
+            const days = Number(document.getElementById('pw-warranty-days').value || 0);
+            const customer = document.getElementById('pw-customer').value.trim() || 'عميل المحل';
+
+            part.qty -= 1;
+            part.installedCount = (part.installedCount || 0) + 1;
+            part.profitEarned = (part.profitEarned || 0) + Math.max(0, price - part.cost);
+
+            const code = 'WR-' + Math.floor(10000 + Math.random() * 90000);
+            const expDate = new Date(Date.now() + days * 86400000).toLocaleDateString('en-GB');
+            const record = { code, partName: part.name, customer, days, price, labor, expiry: days > 0 ? expDate : 'بدون ضمان', date: today() };
+            state.warranties.unshift(record);
+            saveState();
+            renderPartsWarranty();
+            renderInventory();
+
+            const textMsg = `🛡️ *كرت ضمان - نجم الجملة للهواتف الذكية*\nرقم الضمان: *${code}*\nالقطعة: *${part.name}*\nالعميل: ${customer}\nمدة الضمان: ${days > 0 ? days + ' أيام (حتى ' + expDate + ')' : 'بدون ضمان'}\n📞 ${STORE_PHONES.join(' / ')}`;
+
+            if (mode === 'whatsapp') {
+                const phoneMatch = customer.match(/7\d{8}/);
+                if (!phoneMatch) {
+                    showToast('لم يتم العثور على رقم في اسم العميل', 'error');
+                    openWarrantyPrintModal(record);
+                    return;
+                }
+                const waPhone = `967${phoneMatch[0]}`;
+                window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(textMsg)}`, '_blank');
+            } else {
+                openWarrantyPrintModal(record);
+            }
+            showToast('تم خصم القطعة وإصدار الضمان');
+        }
+
+        function reprintWarranty(code) {
+            const w = state.warranties.find(x => x.code === code);
+            if (w) openWarrantyPrintModal(w);
+        }
+
+        function openWarrantyPrintModal(w) {
+            const el = document.getElementById('print-zone');
+            if (!el) return;
+            el.innerHTML = `
+                <div class="text-center border-b border-slate-300 pb-2">
+                    <div class="text-base font-black">نجم الجملة للهواتف الذكية</div>
+                    <div class="text-[11px]">كرت ضمان قطعة غيار</div>
+                    <div class="text-[10px]" dir="ltr">${STORE_PHONES.join(' • ')}</div>
+                </div>
+                <div class="space-y-1 pt-1">
+                    <div><strong>رقم الضمان:</strong> ${escapeHtml(w.code)}</div>
+                    <div><strong>الصنف:</strong> ${escapeHtml(w.partName)}</div>
+                    <div><strong>العميل:</strong> ${escapeHtml(w.customer)}</div>
+                    <div><strong>التاريخ:</strong> ${escapeHtml(w.date)}</div>
+                    <div><strong>مدة الضمان:</strong> ${w.days > 0 ? w.days + ' أيام (ينتهي: ' + escapeHtml(w.expiry) + ')' : 'بدون ضمان'}</div>
+                    <div><strong>الإجمالي:</strong> ${fmt(w.price)}</div>
+                </div>
+            `;
+            const modal = document.getElementById('print-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePrintModal() {
+            const modal = document.getElementById('print-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==================== SCRAP ====================
+        function addScrapItem(e) {
+            e.preventDefault();
+            state.scrap.unshift({
+                id: genId('s'),
+                device: document.getElementById('scrap-device').value.trim(),
+                seller: document.getElementById('scrap-seller').value.trim(),
+                parts: document.getElementById('scrap-parts').value.trim() || 'غير محدد',
+                cost: Number(document.getElementById('scrap-cost').value || 0)
+            });
+            saveState();
+            e.target.reset();
+            renderScrap();
+            showToast('تمت الإضافة');
+        }
+
+        function renderScrap() {
+            const el = document.getElementById('scrap-list');
+            if (!el) return;
+            el.innerHTML = state.scrap.length ? state.scrap.map(s => `
+                <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-sm text-white">${escapeHtml(s.device)}</span>
+                        <span class="font-black text-amber-300">${isAdmin() ? fmt(s.cost) : '•••'}</span>
+                    </div>
+                    <div class="text-slate-300"><strong>البائع:</strong> ${escapeHtml(s.seller)}</div>
+                    <div class="text-emerald-300"><strong>القطع:</strong> ${escapeHtml(s.parts)}</div>
+                </div>
+            `).join('') : `<div class="col-span-full text-xs text-slate-400 text-center py-6">لا توجد مدخلات</div>`;
+        }
+
+        // ==================== WORKSHOP ====================
+        function switchWorkshopTab(mode) {
+            const isCust = mode === 'customers';
+            document.getElementById('workshop-customers-panel').classList.toggle('hidden', !isCust);
+            document.getElementById('workshop-store-panel').classList.toggle('hidden', isCust);
+            document.getElementById('wtab-customers').className = `px-3.5 py-2 rounded-xl text-xs font-black ${isCust ? 'gold-gradient text-black' : 'bg-slate-800 text-slate-300'}`;
+            document.getElementById('wtab-store').className = `px-3.5 py-2 rounded-xl text-xs font-black ${!isCust ? 'gold-gradient text-black' : 'bg-slate-800 text-slate-300'}`;
+        }
+
+        function addRepairTicket(e) {
+            e.preventDefault();
+            const partId = document.getElementById('rep-part-id').value;
+            let partName = '';
+            if (partId) {
+                const part = state.inventory.find(i => i.id === partId);
+                if (part && part.qty > 0) {
+                    part.qty -= 1;
+                    part.installedCount = (part.installedCount || 0) + 1;
+                    partName = part.name;
+                }
+            }
+            const total = Number(document.getElementById('rep-total').value || 0);
+            const paid = Number(document.getElementById('rep-paid').value || 0);
+
+            state.repairs.unshift({
+                id: genId('r'),
+                type: document.getElementById('rep-type').value,
+                customer: document.getElementById('rep-customer').value.trim(),
+                phone: document.getElementById('rep-phone').value.trim(),
+                device: document.getElementById('rep-device').value.trim(),
+                issue: document.getElementById('rep-issue').value.trim() + (partName ? ` (قطعة: ${partName})` : ''),
+                total, paid,
+                dueDate: document.getElementById('rep-due').value,
+                status: 'قيد التنفيذ'
+            });
+            saveState();
+            e.target.reset();
+            renderWorkshop();
+            renderInventory();
+            showToast('تم فتح تذكرة الصيانة');
+        }
+
+        function cycleRepairStatus(id) {
+            const order = ['قيد التنفيذ', 'جاهز للتسليم', 'تم التسليم'];
+            const r = state.repairs.find(x => x.id === id);
+            if (!r) return;
+            r.status = order[(order.indexOf(r.status) + 1) % order.length];
+            saveState();
+            renderWorkshop();
+        }
+
+        function notifyRepairWhatsApp(id) {
+            const r = state.repairs.find(x => x.id === id);
+            if (!r) return;
+            const rem = Math.max(0, r.total - r.paid);
+            const msg = `مرحباً *${r.customer}*، جهازكم *${r.device}* (${r.type}):\nالحالة: *${r.status}*\nالإجمالي: ${fmt(r.total)} | المدفوع: ${fmt(r.paid)} | المتبقي: *${fmt(rem)}*\nنجم الجملة - ${STORE_PHONES[0]}`;
+            const cleanPhone = (r.phone || '').replace(/\D/g, '');
+            if (!cleanPhone) {
+                showToast('لا يوجد رقم جوال', 'error');
+                return;
+            }
+            const wa = cleanPhone.startsWith('967') ? cleanPhone : `967${cleanPhone}`;
+            window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function addStoreBulkRepair(e) {
+            e.preventDefault();
+            state.storeBulkRepairs.unshift({
+                id: genId('sb'),
+                model: document.getElementById('sb-model').value.trim(),
+                qty: Number(document.getElementById('sb-qty').value || 1),
+                work: document.getElementById('sb-work').value.trim(),
+                cost: Number(document.getElementById('sb-cost').value || 0),
+                status: 'جاري التجهيز'
+            });
+            saveState();
+            e.target.reset();
+            renderWorkshop();
+            showToast('تم تسجيل التجهيز');
+        }
+
+        function renderWorkshop() {
+            const partSel = document.getElementById('rep-part-id');
+            if (partSel) {
+                const prevVal = partSel.value;
+                const parts = state.inventory.filter(i => i.category === 'شاشات وقطع غيار' && i.qty > 0);
+                partSel.innerHTML = `<option value="">-- بدون سحب --</option>` + parts.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${p.qty})</option>`).join('');
+                if (prevVal && parts.find(p => p.id === prevVal)) partSel.value = prevVal;
+            }
+
+            const ticketsEl = document.getElementById('repair-tickets-list');
+            if (ticketsEl) {
+                ticketsEl.innerHTML = state.repairs.length ? state.repairs.map(r => {
+                    const rem = Math.max(0, r.total - r.paid);
+                    return `
+                        <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 space-y-2 text-xs">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">${escapeHtml(r.type)}</span>
+                                    <div class="font-black text-sm text-white mt-1">${escapeHtml(r.device)} — ${escapeHtml(r.customer)}</div>
+                                    <div class="text-slate-400">${escapeHtml(r.phone)} • ${escapeHtml(r.issue)}</div>
+                                </div>
+                                <button onclick="cycleRepairStatus('${r.id}')" class="px-2.5 py-1 rounded-xl font-black text-[11px] bg-sky-500/20 text-sky-300 border border-sky-400/30">${escapeHtml(r.status)}</button>
+                            </div>
+                            <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                                <div class="font-bold">الإجمالي: <span class="text-amber-300">${fmt(r.total)}</span> | الباقي: <span class="text-rose-300">${fmt(rem)}</span></div>
+                                <button onclick="notifyRepairWhatsApp('${r.id}')" class="bg-emerald-600 text-white font-extrabold px-2.5 py-1 rounded-xl text-[11px]"><i class="fa-brands fa-whatsapp"></i> إشعار</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('') : `<div class="col-span-full text-xs text-slate-400 text-center py-6">لا توجد تذاكر</div>`;
+            }
+
+            const bulkEl = document.getElementById('store-bulk-list');
+            if (bulkEl) {
+                bulkEl.innerHTML = state.storeBulkRepairs.length ? state.storeBulkRepairs.map(sb => `
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 space-y-1.5 text-xs">
+                        <div class="font-black text-sm text-white">${escapeHtml(sb.model)} (×${sb.qty})</div>
+                        <div class="text-amber-300 font-bold">${escapeHtml(sb.work)}</div>
+                        <div class="text-emerald-300 font-extrabold">تكلفة: ${isAdmin() ? fmt(sb.cost) : '•••'}</div>
+                    </div>
+                `).join('') : `<div class="col-span-full text-xs text-slate-400 text-center py-6">لا توجد دفعات</div>`;
+            }
+        }
+
+        // ==================== POS ====================
+        function toggleWalletSelector() {
+            const m = document.getElementById('pos-pay-method').value;
+            document.getElementById('pos-wallet-box').classList.toggle('hidden', m !== 'محفظة إلكترونية');
+        }
+
+        function syncPosPrice() {
+            const item = state.inventory.find(i => i.id === document.getElementById('pos-item-select').value);
+            const mode = document.getElementById('pos-price-mode').value;
+            if (!item) return;
+            document.getElementById('pos-unit-price').value = mode === 'wholesale' ? item.wholesale : item.retail;
+        }
+
+        function processSale() {
+            const itemId = document.getElementById('pos-item-select').value;
+            const item = state.inventory.find(i => i.id === itemId);
+            if (!item) {
+                showToast('اختر صنفاً من القائمة أولاً', 'error');
+                return;
+            }
+            const qty = Number(document.getElementById('pos-qty').value || 1);
+            if (qty < 1) {
+                showToast('الكمية غير صحيحة', 'error');
+                return;
+            }
+            if (qty > item.qty) {
+                showToast('الكمية أكبر من المتوفر', 'error');
+                return;
+            }
+            const unitPrice = Number(document.getElementById('pos-unit-price').value || 0);
+            if (unitPrice <= 0) {
+                showToast('أدخل سعراً صحيحاً', 'error');
+                return;
+            }
+            const total = qty * unitPrice;
+            const payMethod = document.getElementById('pos-pay-method').value;
+            const customer = document.getElementById('pos-customer').value.trim() || 'عميل نقدي';
+
+            if (payMethod === 'محفظة إلكترونية') {
+                const wId = document.getElementById('pos-wallet-select').value;
+                const w = state.wallets.find(x => x.id === wId);
+                if (!w) {
+                    showToast('اختر محفظة أولاً أو أضف واحدة', 'error');
+                    return;
+                }
+                w.balance = Number(w.balance || 0) + total;
+            } else if (payMethod === 'آجل') {
+                state.customers.unshift({
+                    id: genId('c'), name: customer, phone: '',
+                    debt: total, note: `فاتورة #${state.nextInvoice} (${item.name})`
+                });
+            }
+
+            item.qty -= qty;
+            state.sales.unshift({
+                inv: state.nextInvoice++, itemName: item.name, qty, unitPrice, total,
+                payMethod, customer, date: today()
+            });
+            saveState();
+
+            document.getElementById('pos-qty').value = 1;
+            document.getElementById('pos-customer').value = '';
+
+            renderPos();
+            renderInventory();
+            renderDashboard();
+            showToast(`تمت الفاتورة #${state.sales[0].inv}`);
+        }
+
+        function addWallet(e) {
+            e.preventDefault();
+            const name = document.getElementById('wallet-name').value.trim();
+            if (!name) return;
+            state.wallets.push({
+                id: genId('w'),
+                name,
+                balance: Number(document.getElementById('wallet-balance').value || 0)
+            });
+            saveState();
+            e.target.reset();
+            renderPos();
+            showToast('تمت إضافة المحفظة');
+        }
+
+        function renderPos() {
+            const sel = document.getElementById('pos-item-select');
+            if (sel) {
+                const prevVal = sel.value;
+                sel.innerHTML = state.inventory.filter(i => i.qty > 0).map(i =>
+                    `<option value="${i.id}">${escapeHtml(i.name)} (${i.qty})</option>`
+                ).join('');
+                if (prevVal && state.inventory.find(i => i.id === prevVal && i.qty > 0)) sel.value = prevVal;
+                syncPosPrice();
+            }
+
+            const wSel = document.getElementById('pos-wallet-select');
+            if (wSel) {
+                const prevVal = wSel.value;
+                wSel.innerHTML = state.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.name)} (${fmt(w.balance)})</option>`).join('');
+                if (prevVal && state.wallets.find(w => w.id === prevVal)) wSel.value = prevVal;
+            }
+
+            const walletsEl = document.getElementById('wallets-list');
+            if (walletsEl) {
+                walletsEl.innerHTML = state.wallets.map(w => `
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+                        <span class="font-black text-white">${escapeHtml(w.name)}</span>
+                        <span class="font-black text-emerald-300">${fmt(w.balance)}</span>
+                    </div>
+                `).join('') || `<div class="text-xs text-slate-400 text-center py-4">لا توجد محافظ</div>`;
+            }
+
+            const salesEl = document.getElementById('sales-history');
+            if (salesEl) {
+                salesEl.innerHTML = state.sales.length ? state.sales.map(s => `
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+                        <div>
+                            <div class="font-black text-white">#${s.inv} • ${escapeHtml(s.itemName)} × ${s.qty}</div>
+                            <div class="text-[11px] text-slate-400">${escapeHtml(s.customer)} • ${escapeHtml(s.payMethod)} • ${escapeHtml(s.date)}</div>
+                        </div>
+                        <div class="font-black text-emerald-300">${fmt(s.total)}</div>
+                    </div>
+                `).join('') : `<div class="text-xs text-slate-400 text-center py-6">لا توجد مبيعات</div>`;
+            }
+        }
+
+        // ==================== EXCHANGE ====================
+        function addExchangeTx(e) {
+            e.preventDefault();
+            state.exchangeTx.unshift({
+                id: genId('e'),
+                type: document.getElementById('ex-type').value,
+                party: document.getElementById('ex-party').value.trim(),
+                amount: Number(document.getElementById('ex-amount').value || 0),
+                note: document.getElementById('ex-note').value.trim(),
+                date: today()
+            });
+            saveState();
+            e.target.reset();
+            renderExchange();
+            renderDashboard();
+            showToast('تم تسجيل العملية');
+        }
+
+        function renderExchange() {
+            const bal = getSarrafBalance();
+            const pill = document.getElementById('sarraf-balance-pill');
+            if (pill) pill.textContent = `رصيد الصراف: ${isAdmin() ? fmt(bal) : '•••'}`;
+
+            const labels = {
+                deposit: 'إيداع (+)',
+                supplier_bill: 'فاتورة آجلة (-)',
+                supplier_pay: 'سداد مورد (-)'
+            };
+            const el = document.getElementById('exchange-list');
+            if (!el) return;
+            el.innerHTML = state.exchangeTx.length ? state.exchangeTx.map(tx => `
+                <div class="bg-black/35 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+                    <div>
+                        <div class="font-black text-white">${escapeHtml(tx.party)} — <span class="text-amber-300">${escapeHtml(labels[tx.type] || tx.type)}</span></div>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(tx.note || '')} • ${escapeHtml(tx.date)}</div>
+                    </div>
+                    <div class="font-black ${tx.type === 'deposit' ? 'text-emerald-300' : 'text-rose-300'}">${isAdmin() ? fmt(tx.amount) : '•••'}</div>
+                </div>
+            `).join('') : `<div class="text-xs text-slate-400 text-center py-6">لا توجد عمليات</div>`;
+        }
+
+        // ==================== CUSTOMERS ====================
+        function addCustomerDebt(e) {
+            e.preventDefault();
+            const name = document.getElementById('cust-name').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const existing = state.customers.find(c => c.phone === phone && c.name === name);
+            const newDebt = Number(document.getElementById('cust-debt').value || 0);
+
+            if (existing) {
+                existing.debt = Number(existing.debt || 0) + newDebt;
+                if (!confirm(`العميل موجود بالفعل بدين ${fmt(existing.debt - newDebt)}. هل تريد إضافة ${fmt(newDebt)}؟`)) {
+                    existing.debt -= newDebt;
+                    return;
+                }
+            } else {
+                state.customers.unshift({
+                    id: genId('c'), name, phone, debt: newDebt,
+                    note: document.getElementById('cust-note').value.trim()
+                });
+            }
+            saveState();
+            e.target.reset();
+            renderCustomers();
+            renderDashboard();
+            showToast('تمت إضافة العميل');
+        }
+
+        function payCustomerDebt(id) {
+            const c = state.customers.find(x => x.id === id);
+            if (!c) return;
+            if (!confirm(`تأكيد تصفية حساب ${c.name}؟`)) return;
+            c.debt = 0;
+            saveState();
+            renderCustomers();
+            renderDashboard();
+            showToast(`تم تصفية ${c.name}`);
+        }
+
+        function sendCustomerMsg(id, channel) {
+            const c = state.customers.find(x => x.id === id);
+            if (!c) return;
+            const clean = (c.phone || '').replace(/\D/g, '');
+            if (!clean) {
+                showToast('لا يوجد رقم جوال لهذا العميل', 'error');
+                return;
+            }
+            const msg = `مرحباً ${c.name}، تذكير من نجم الجملة للهواتف الذكية برصيدكم: ${fmt(c.debt)}. للتواصل: ${STORE_PHONES[0]}`;
+            const num = clean.startsWith('967') ? clean : `967${clean}`;
+            if (channel === 'whatsapp') {
+                window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, '_blank');
+            } else {
+                window.open(`sms:${num}?body=${encodeURIComponent(msg)}`, '_blank');
+            }
+        }
+
+        function renderCustomers() {
+            const el = document.getElementById('customers-list');
+            if (!el) return;
+            el.innerHTML = state.customers.length ? state.customers.map(c => `
+                <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="font-black text-sm text-white">${escapeHtml(c.name)}</div>
+                            <div class="text-slate-400">${escapeHtml(c.phone || 'بدون رقم')} • ${escapeHtml(c.note || '')}</div>
+                        </div>
+                        <span class="font-black text-rose-300 text-sm">${fmt(c.debt)}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-2 border-t border-white/10">
+                        ${c.phone ? `
+                            <button onclick="sendCustomerMsg('${c.id}', 'whatsapp')" class="bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-xl text-[11px]"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
+                            <button onclick="sendCustomerMsg('${c.id}', 'sms')" class="bg-sky-600 text-white font-bold px-2.5 py-1 rounded-xl text-[11px]"><i class="fa-solid fa-comment-sms"></i> SMS</button>
+                        ` : ''}
+                        ${c.debt > 0 ? `<button onclick="payCustomerDebt('${c.id}')" class="bg-slate-800 text-amber-300 font-bold px-2.5 py-1 rounded-xl text-[11px]">تسديد</button>` : ''}
+                    </div>
+                </div>
+            `).join('') : `<div class="col-span-full text-xs text-slate-400 text-center py-6">لا يوجد عملاء</div>`;
+        }
+
+        // ==================== ORDERS & SHORTAGES ====================
+        function addWholesaleOrder(e) {
+            e.preventDefault();
+            state.wholesaleOrders.unshift({
+                id: genId('o'),
+                customer: document.getElementById('wo-customer').value.trim(),
+                items: document.getElementById('wo-items').value.trim(),
+                status: 'جاري التوفير'
+            });
+            saveState();
+            e.target.reset();
+            renderOrdersShortages();
+            showToast('تم تسجيل الطلب');
+        }
+
+        function addShortageItem(e) {
+            e.preventDefault();
+            state.shortages.unshift({
+                id: genId('sh'),
+                name: document.getElementById('sh-name').value.trim(),
+                done: false
+            });
+            saveState();
+            e.target.reset();
+            renderOrdersShortages();
+            showToast('تمت الإضافة');
+        }
+
+        function toggleShortage(id) {
+            const sh = state.shortages.find(x => x.id === id);
+            if (!sh) return;
+            sh.done = !sh.done;
+            saveState();
+            renderOrdersShortages();
+            renderDashboard();
+        }
+
+        function renderOrdersShortages() {
+            const ordersEl = document.getElementById('wholesale-orders-list');
+            if (ordersEl) {
+                ordersEl.innerHTML = state.wholesaleOrders.length ? state.wholesaleOrders.map(o => `
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-3 text-xs space-y-1">
+                        <div class="font-black text-white">${escapeHtml(o.customer)}</div>
+                        <div class="text-amber-300">${escapeHtml(o.items)}</div>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(o.status)}</div>
+                    </div>
+                `).join('') : `<div class="text-xs text-slate-400 text-center py-4">لا توجد طلبات</div>`;
+            }
+
+            const shEl = document.getElementById('shortages-list');
+            if (shEl) {
+                shEl.innerHTML = state.shortages.length ? state.shortages.map(sh => `
+                    <div onclick="toggleShortage('${sh.id}')" class="cursor-pointer bg-black/35 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+                        <span class="font-bold ${sh.done ? 'line-through text-slate-500' : 'text-white'}">${escapeHtml(sh.name)}</span>
+                        <span class="text-[11px] font-extrabold ${sh.done ? 'text-emerald-400' : 'text-rose-300'}">${sh.done ? 'تم' : 'ناقص'}</span>
+                    </div>
+                `).join('') : `<div class="text-xs text-slate-400 text-center py-4">لا توجد نواقص</div>`;
+            }
+        }
+
+        // ==================== BARCODE ====================
+        function populateBarcodePresets() {
+            const sel = document.getElementById('bc-preset');
+            if (!sel) return;
+            const prevVal = sel.value;
+            sel.innerHTML = `<option value="">-- اختيار صنف --</option>` +
+                state.inventory.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${escapeHtml(i.imei)})</option>`).join('');
+            if (prevVal && state.inventory.find(i => i.id === prevVal)) sel.value = prevVal;
+        }
+
+        function applyBarcodePreset() {
+            const item = state.inventory.find(i => i.id === document.getElementById('bc-preset').value);
+            if (!item) return;
+            document.getElementById('bc-title').value = item.name;
+            document.getElementById('bc-code').value = item.imei;
+            document.getElementById('bc-price').value = item.retail;
+            updateBarcodePreview();
+        }
+
+        function sendItemToBarcode(id) {
+            openSection('barcode');
+            const sel = document.getElementById('bc-preset');
+            if (sel) {
+                sel.value = id;
+                applyBarcodePreset();
+            }
+        }
+
+        function updateBarcodePreview() {
+            const container = document.getElementById('barcode-preview-container');
+            if (!container) return;
+            if (typeof JsBarcode === 'undefined') {
+                container.innerHTML = `<div class="text-xs text-rose-400 text-center">مكتبة الباركود غير محملة</div>`;
+                return;
+            }
+
+            const title = document.getElementById('bc-title').value || 'صنف';
+            const baseCode = document.getElementById('bc-code').value || '1234567890';
+            const price = document.getElementById('bc-price').value || '';
+            const copies = Math.min(20, Math.max(1, Number(document.getElementById('bc-copies').value || 1)));
+            const mode = document.getElementById('bc-mode').value;
+            const showStore = document.getElementById('bc-show-store').checked;
+            const showPrice = document.getElementById('bc-show-price').checked;
+            const showPhones = document.getElementById('bc-show-phones').checked;
+
+            container.innerHTML = '';
+            for (let i = 0; i < copies; i++) {
+                const codeVal = mode === 'unique' && copies > 1 ? `${baseCode}-${i + 1}` : baseCode;
+                const svgId = `bc-svg-${Date.now()}-${i}`;
+                const card = document.createElement('div');
+                card.className = 'barcode-label-canvas p-2.5 text-center w-48 space-y-1';
+                card.innerHTML = `
+                    ${showStore ? `<div class="text-[10px] font-black tracking-tight">نجم الجملة للهواتف الذكية</div>` : ''}
+                    <div class="text-[11px] font-bold truncate">${escapeHtml(title)}</div>
+                    <svg id="${svgId}" class="mx-auto w-full h-10"></svg>
+                    ${showPrice && price ? `<div class="text-xs font-black">${escapeHtml(price)}</div>` : ''}
+                    ${showPhones ? `<div class="text-[9px] font-bold" dir="ltr">${STORE_PHONES[0]} / ${STORE_PHONES[1]}</div>` : ''}
+                `;
+                container.appendChild(card);
+                try {
+                    JsBarcode(`#${svgId}`, codeVal, {
+                        format: 'CODE128', width: 1.5, height: 36,
+                        displayValue: true, fontSize: 10, margin: 2
+                    });
+                } catch (e) {
+                    console.warn('Barcode render failed', e);
+                }
+            }
+        }
+
+        function printBarcodeLabels() {
+            const html = document.getElementById('barcode-preview-container').innerHTML;
+            const el = document.getElementById('print-zone');
+            if (!el) return;
+            el.innerHTML = `<div class="flex flex-wrap gap-2 justify-center">${html}</div>`;
+            const modal = document.getElementById('print-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function downloadBarcodePng() {
+            const svg = document.querySelector('#barcode-preview-container svg');
+            if (!svg) {
+                showToast('لا يوجد باركود للحفظ', 'error');
+                return;
+            }
+            try {
+                const serializer = new XMLSerializer();
+                const svgStr = serializer.serializeToString(svg);
+                const canvas = document.createElement('canvas');
+                canvas.width = 400;
+                canvas.height = 180;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                const img = new Image();
+                img.onload = () => {
+                    ctx.drawImage(img, 20, 20, 360, 140);
+                    const a = document.createElement('a');
+                    a.download = 'najm-barcode.png';
+                    a.href = canvas.toDataURL('image/png');
+                    a.click();
+                    showToast('تم حفظ الصورة');
+                };
+                img.onerror = () => showToast('فشل حفظ الصورة', 'error');
+                img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgStr)));
+            } catch (e) {
+                showToast('فشل حفظ الصورة', 'error');
+            }
+        }
+
+        async function connectBluetoothPrinter() {
+            if (!navigator.bluetooth) {
+                showToast('البلوتوث غير مدعوم في المتصفح. استخدم تطبيق طباعة مثل RawBT', 'error');
+                return;
+            }
+            try {
+                await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+                showToast('تم اختيار الجهاز');
+            } catch (e) {
+                showToast('تم إلغاء الاتصال', 'error');
+            }
+        }
+
+        async function connectUsbPrinter() {
+            if (!navigator.usb) {
+                showToast('USB غير مدعوم. استخدم الطباعة المباشرة', 'error');
+                return;
+            }
+            try {
+                await navigator.usb.requestDevice({ filters: [] });
+                showToast('تم ربط USB');
+            } catch (e) {
+                showToast('تم إلغاء ربط USB', 'error');
+            }
+        }
+
+        // ==================== TEAM & SYNC ====================
+        function addStaffUser(e) {
+            e.preventDefault();
+            if (!isAdmin()) {
+                showToast('صلاحية المدير مطلوبة', 'error');
+                return;
+            }
+            const username = document.getElementById('staff-username').value.trim();
+            if (state.users.find(u => u.username === username)) {
+                showToast('اسم المستخدم مستخدم بالفعل', 'error');
+                return;
+            }
+            state.users.push({
+                id: genId('u'),
+                name: document.getElementById('staff-name').value.trim(),
+                username,
+                password: document.getElementById('staff-password').value.trim(),
+                role: document.getElementById('staff-role').value
+            });
+            saveState();
+            e.target.reset();
+            renderTeamSync();
+            showToast('تم إنشاء الحساب');
+        }
+
+        function saveSyncRoom() {
+            const code = document.getElementById('sync-room-code').value.trim();
+            if (!code) return;
+            state.syncRoom = code;
+            saveState();
+            renderTeamSync();
+            showToast('تم حفظ رمز المزامنة');
+        }
+
+        function renderTeamSync() {
+            const roleNames = { admin: 'مدير عام', tech: 'فني', sales: 'بائع / كاشير' };
+            const usersEl = document.getElementById('users-list');
+            if (usersEl) {
+                usersEl.innerHTML = state.users.map(u => `
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+                        <div>
+                            <div class="font-black text-white">${escapeHtml(u.name)} <span class="text-amber-300">(${escapeHtml(u.username)})</span></div>
+                            <div class="text-[11px] text-slate-400">${escapeHtml(roleNames[u.role] || u.role)}</div>
+                        </div>
+                        <div class="font-mono text-emerald-300">${isAdmin() ? escapeHtml(u.password) : '••••'}</div>
+                    </div>
+                `).join('');
+            }
+
+            const syncInput = document.getElementById('sync-room-code');
+            if (syncInput) syncInput.value = state.syncRoom || 'NAJM-779087956';
+
+            const syncText = document.getElementById('sync-status-text');
+            if (syncText) syncText.textContent = `الغرفة: ${state.syncRoom} • الحفظ المحلي مفعّل`;
+        }
+
+        // ==================== BACKUP ====================
+        function exportBackup() {
+            try {
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `najm-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('تم تصدير النسخة');
+            } catch (e) {
+                showToast('فشل التصدير', 'error');
+            }
+        }
+
+        function importBackup(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (!confirm('سيتم استبدال كل البيانات الحالية. متابعة؟')) {
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(reader.result);
+                    if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
+                    state = { ...deepClone(defaultState), ...parsed };
+                    saveState();
+                    renderAll();
+                    showToast('تمت استعادة البيانات');
+                } catch (e) {
+                    showToast('ملف النسخة غير صالح', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== PWA ====================
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        function triggerInstallApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                deferredInstallPrompt.userChoice.then(() => {
+                    deferredInstallPrompt = null;
+                }).catch(() => {});
+            } else {
+                openSection('team-sync');
+                showToast('اتبع خطوات التثبيت من قسم الفريق');
+            }
+        }
+
+        // ==================== RENDER ALL ====================
+        function renderAll() {
+            updateUserBadge();
+            renderDashboard();
+            renderInventory();
+            renderPartsWarranty();
+            renderScrap();
+            renderWorkshop();
+            renderPos();
+            renderExchange();
+            renderCustomers();
+            renderOrdersShortages();
+            populateBarcodePresets();
+            updateBarcodePreview();
+            renderTeamSync();
+        }
+
+        // ==================== INIT ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            // [تعديل 2]: تم تعطيل الدالة القديمة لأننا نستخدم ملف manifest.json حقيقي
+            // registerManifest(); 
+            openSection('dashboard');
+        });
+
+        // Safety: if DOMContentLoaded already fired
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            setTimeout(() => {
+                if (!document.querySelector('.nav-btn.gold-gradient')) {
+                    // registerManifest();
+                    openSection('dashboard');
+                }
+            }, 50);
+        }
+    </script>
+
+    <!-- [تعديل 3]: تسجيل Service Worker للعمل بدون إنترنت -->
+    <script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js')
+                .then(reg => console.log('[PWA] ✅ SW Registered Successfully'))
+                .catch(err => console.warn('[PWA] ❌ SW Registration Failed:', err));
+        });
+    }
+    </script>
+</body>
+</html>
