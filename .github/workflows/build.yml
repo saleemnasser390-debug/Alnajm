@@ -1,0 +1,50 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+
+      - name: Bundle web libraries for offline use
+        run: python3 tools/fetch_libs.py
+
+      - name: Generate Android platform
+        run: |
+          flutter create --platforms=android --project-name najm_aljumla --org com.najm .
+          rm -rf test
+          mkdir -p android/app/src/main/res/xml android/app/src/main/kotlin/com/najm/najm_aljumla
+          cp android_src/file_paths.xml android/app/src/main/res/xml/file_paths.xml
+          cp android_src/MainActivity.kt android/app/src/main/kotlin/com/najm/najm_aljumla/MainActivity.kt
+          python3 tools/patch_manifest.py
+
+      - run: flutter pub get
+
+      - name: Generate launcher icons and dark splash
+        run: |
+          dart run flutter_launcher_icons
+          for f in $(find android/app/src/main/res -name launch_background.xml); do
+            sed -i 's#@android:color/white#\#090A0D#g' "$f"
+          done
+
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: najm-aljumla-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
